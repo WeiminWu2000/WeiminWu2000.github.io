@@ -75,6 +75,20 @@
     "code": "https://github.com/WeiminWu2000/D-DOIT"
   },
   {
+    "id": 6,
+    "title": "DiMOS: Doob-Guided Inference-Time Multi-Objective Search for Scientific Design",
+    "authors": "Ziqing Wang*, Qijie Zhu*, Weimin Wu* , Zeqi Ye, Minshuo Chen, Han Liu, Kaize Ding",
+    "url": "https://arxiv.org/abs/2610.05808",
+    "year": "2027",
+    "venue": "ICLR 2027",
+    "category": "biology",
+    "featured": false,
+    "image": "assets/papers/paper-06.png",
+    "caption": "DiMOS: multi-objective scientific design with a frozen prior.",
+    "imageAlt": "DiMOS: multi-objective scientific design with a frozen prior.",
+    "imageSource": "https://arxiv.org/html/2610.05808v1/DiMOS_main.png"
+  },
+  {
     "id": 5,
     "title": "POLO: Preference-Guided Multi-Turn Reinforcement Learning for Lead Optimization",
     "authors": "Ziqing Wang, Yibo Wen, William Pattie, Xiao Luo, Weimin Wu , Jerry Yao-Chieh Hu, Abhishek Pandey, Han Liu, Kaize Ding",
@@ -88,20 +102,6 @@
     "imageAlt": "POLO: a comparison of molecular optimization approaches.",
     "imageSource": "https://arxiv.org/html/2509.21737v1/method_comparison_v3.png",
     "code": "https://github.com/REAL-Lab-NU/POLO"
-  },
-  {
-    "id": 6,
-    "title": "DiMOS: Doob-Guided Inference-Time Multi-Objective Search for Scientific Design",
-    "authors": "Ziqing Wang*, Qijie Zhu*, Weimin Wu* , Zeqi Ye, Minshuo Chen, Han Liu, Kaize Ding",
-    "url": "https://arxiv.org/abs/2610.05808",
-    "year": "2027",
-    "venue": "ICLR 2027",
-    "category": "biology",
-    "featured": false,
-    "image": "assets/papers/paper-06.png",
-    "caption": "DiMOS: multi-objective scientific design with a frozen prior.",
-    "imageAlt": "DiMOS: multi-objective scientific design with a frozen prior.",
-    "imageSource": "https://arxiv.org/html/2610.05808v1/DiMOS_main.png"
   },
   {
     "id": 17,
