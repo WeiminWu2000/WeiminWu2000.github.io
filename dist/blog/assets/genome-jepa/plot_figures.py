@@ -3,38 +3,35 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
-out=Path(__file__).resolve().parent
-plt.rcParams.update({'font.family':'DejaVu Sans','font.size':10,'axes.spines.top':False,'axes.spines.right':False,'axes.labelsize':10,'axes.titlesize':11,'svg.fonttype':'none','pdf.fonttype':42,'savefig.facecolor':'white'})
-colors=['#555F6D','#377DA3','#8755A3','#AD7636'];labels=['Original (A)','NTP (B)','NTP + JEPA (C)','NTP, matched\ncompute (Bcm)']
-def finish(fig,name):
- for ext in ['svg','pdf','png']:fig.savefig(out/f'{name}.{ext}',dpi=180,bbox_inches='tight')
+OUT=Path(__file__).resolve().parent
+plt.rcParams.update({'font.family':'DejaVu Sans','font.size':10,'axes.spines.top':False,'axes.spines.right':False,'axes.titlesize':12,'svg.fonttype':'none','pdf.fonttype':42,'savefig.facecolor':'white'})
+COLORS=['#566372','#367FA3','#8754A2']
+LABELS=['Original (A)','CPT (B)','CPT + JEPA (C)']
+# All values are from REPORT_MAIN.md, section 7. Error bars are SD, not CI.
+METRICS=[('Predicted activity',[5.248,5.089,5.337],[.369,.135,.080],5.560,(4.6,5.9)),('Predicted accessibility (%)',[78.3,75.8,79.0],[5.7,8.8,8.5],91.9,(64,98)),('3-mer correlation',[.896,.880,.844],[.042,.072,.053],.886,(.78,.98)),('JASPAR motif correlation',[.882,.866,.855],[.009,.009,.013],.910,(.825,.93))]
+def save(fig,name):
+ for ext in ['svg','pdf','png']:fig.savefig(OUT/f'{name}.{ext}',dpi=180,bbox_inches='tight')
  plt.close(fig)
-fig,axs=plt.subplots(2,2,figsize=(10,7.2));fig.subplots_adjust(hspace=.65,wspace=.38,top=.87,bottom=.13)
-fig.suptitle('Genome-JEPA: small probe gains, substantial trade-offs',fontsize=16,fontweight='bold',y=.98)
-ax=axs[0,0];v=[.5610,.5622,.5642,.5651]
-for i,y in enumerate(v):
- ax.scatter(i,y,s=65,facecolors='white' if i==3 else colors[i],edgecolors=colors[i],linewidths=1.8,zorder=3);ax.annotate(f'{y:.4f}',(i,y),xytext=(0,9),textcoords='offset points',ha='center',fontsize=9)
-ax.set(xticks=range(4),xticklabels=['A','B','C','Bcm*'],ylabel='GUE linear-probe MCC',ylim=(.559,.568),xlim=(-.5,3.5));ax.set_title('a  Frozen representations',loc='left',fontweight='bold');ax.grid(axis='y',alpha=.18)
-ax=axs[0,1];v=[.0029,.0030,.0002];ax.axhline(.01,color='#9B413D',ls='--',lw=1.3,label='Required gain: +0.01 on every seed');ax.scatter(range(3),v,c=colors[2],s=60,zorder=3)
-for i,y in enumerate(v):ax.annotate(f'+{y:.4f}',(i,y),xytext=(0,9),textcoords='offset points',ha='center',fontsize=9)
-ax.set(xticks=range(3),xticklabels=['Seed 0','Seed 1','Seed 2'],ylim=(-.001,.013),xlim=(-.5,2.5),ylabel='MCC difference: C − B');ax.set_title('b  All seeds miss the target',loc='left',fontweight='bold');ax.legend(loc='upper center',fontsize=8,frameon=False);ax.grid(axis='y',alpha=.18)
-ax=axs[1,0];v=[.6439,.6216,.5981]
-for i,y in enumerate(v):ax.scatter(i,y,c=colors[i],s=65,zorder=3);ax.annotate(f'{y:.4f}',(i,y),xytext=(0,9),textcoords='offset points',ha='center',fontsize=9)
-ax.set(xticks=range(3),xticklabels=['A','B','C'],ylim=(.58,.67),xlim=(-.5,2.5),ylabel='GUE full fine-tuning MCC');ax.set_title('c  Full fine-tuning reverses the ranking',loc='left',fontweight='bold');ax.grid(axis='y',alpha=.18)
-ax=axs[1,1];v=[381,944,946];ax.bar(range(3),v,color=colors[1:],width=.55)
-for i,y in enumerate(v):ax.text(i,y+25,str(y),ha='center',fontsize=9)
-ax.set(xticks=range(3),xticklabels=['B: 500M tokens','C: 500M tokens','Bcm: 1.237B'],ylim=(0,1120),ylabel='Continued pre-training compute (PFLOPs)');ax.tick_params(axis='x',labelsize=8);ax.set_title('d  JEPA costs 2.47× at equal tokens',loc='left',fontweight='bold')
-fig.text(.06,.025,'A: original GenomeOcean-100M; B: next-token continued pre-training; C: next-token + JEPA.\nScores are reported means; no uncertainty bars are supplied here. *Bcm uses one seed; A/B/C evaluation uses three paired seeds.',fontsize=9,color='#555')
-finish(fig,'representation-and-compute')
-fig,axs=plt.subplots(1,2,figsize=(10,4.8));fig.subplots_adjust(wspace=.55,top=.77,bottom=.24)
-fig.suptitle('Design gains depend on which baseline you compare against',fontsize=15,fontweight='bold',y=.98)
-ax=axs[0];v=[5.248,5.089,5.337];sd=[.369,.135,.080]
-for i,(m,e) in enumerate(zip(v,sd)):
- ax.errorbar(i,m,yerr=e,fmt='o',color=colors[i],capsize=5,markersize=7,lw=1.5);ax.annotate(f'{m:.3f}',(i,m-e),xytext=(0,-17),textcoords='offset points',ha='center',fontsize=9)
-ax.set(xticks=range(3),xticklabels=['Original (A)','NTP (B)','NTP + JEPA (C)'],ylabel='Predicted enhancer activity',ylim=(4.65,5.85),xlim=(-.5,2.5));ax.tick_params(axis='x',labelsize=9);ax.set_title('a  One configuration: f1, round 5',loc='left',fontweight='bold');ax.grid(axis='y',alpha=.18)
-ax=axs[1];vals=[-.246,.233,-.013];names=['B − A\nEffect of NTP continuation','C − B\nAdding JEPA','C − A\nNet change from original']
-ax.axvline(0,color='#888',lw=1);ax.hlines(range(3),0,vals,color=[colors[1],colors[2],colors[0]],lw=2)
-for i,v in enumerate(vals):ax.scatter(v,i,color=[colors[1],colors[2],colors[0]][i],s=60);ax.annotate(f'{v:+.3f}',(v,i),xytext=(7 if v>=0 else -7,0),textcoords='offset points',va='center',ha='left' if v>=0 else 'right',fontsize=10)
-ax.set(yticks=range(3),yticklabels=names,xlim=(-.39,.39),ylim=(2.5,-.5),xlabel='Mean paired difference in predicted activity');ax.tick_params(axis='y',labelsize=9);ax.set_title('b  Across all five configurations',loc='left',fontweight='bold');ax.grid(axis='x',alpha=.18)
-fig.text(.06,.055,'Left: mean ± SD across three paired seeds; computational predictions, not wet-lab measurements.\nRight: descriptive means across 15 configuration–seed pairs; pairs share seeds and adaptation steps and are not fully independent.\nNo confidence intervals are shown for pooled differences. Source: supplied experiment notes, December 17–19, 2026.',fontsize=9,color='#555')
-finish(fig,'design-baselines')
+fig,axes=plt.subplots(2,2,figsize=(10,7.1));fig.subplots_adjust(top=.87,bottom=.15,hspace=.52,wspace=.3)
+fig.suptitle('Genome-JEPA for DNA enhancer design',fontsize=17,fontweight='bold',y=.98)
+for letter,ax,(title,means,sds,ref,limits) in zip('abcd',axes.flat,METRICS):
+ ax.axhline(ref,color='#8B8377',ls='--',lw=1.3,label='DRAKES (published reference)')
+ for i,(m,sd) in enumerate(zip(means,sds)):
+  ax.errorbar(i,m,yerr=sd,fmt='o',color=COLORS[i],capsize=4,markersize=7,lw=1.6,zorder=3)
+  ax.annotate(f'{m:.1f}' if letter=='b' else f'{m:.3f}',(i,m),xytext=(9,0),textcoords='offset points',va='center',fontsize=9)
+ ax.set(xticks=range(3),xticklabels=LABELS,xlim=(-.5,2.7),ylim=limits)
+ ax.set_title(f'{letter}  {title}',loc='left',fontweight='bold');ax.grid(axis='y',alpha=.18);ax.tick_params(axis='x',labelsize=9)
+axes[0,0].legend(loc='upper left',frameon=False,fontsize=8)
+fig.text(.09,.045,'Primary experiment: round 5; mean ± SD across three paired seeds. Higher is better for all four metrics.\nDRAKES is a published reference with a different model and optimizer, not a matched experimental arm.\nActivity and accessibility are model predictions; sequence correlations are resemblance measures, not functional validation.',fontsize=9,color='#555')
+save(fig,'dna-design-results')
+fig,axes=plt.subplots(1,2,figsize=(10,4.8));fig.subplots_adjust(top=.78,bottom=.23,wspace=.35)
+fig.suptitle('JEPA improves on CPT in every seed; the original model remains competitive',fontsize=13,fontweight='bold',y=.97)
+a=np.array([5.066,5.005,5.672]);b=np.array([5.142,4.936,5.190]);c=np.array([5.315,5.270,5.425]);seedcolors=['#246A8B','#947A35','#62765C']
+for i in range(3):
+ axes[0].plot([0,1],[b[i],c[i]],'o-',color=seedcolors[i],lw=1.5,label=f'Seed {i}')
+ axes[1].plot([0,1],[a[i],c[i]],'o-',color=seedcolors[i],lw=1.5)
+for ax,names,title in zip(axes,[['CPT (B)','CPT + JEPA (C)'],['Original (A)','CPT + JEPA (C)']],['a  C vs B: 3 of 3 seeds improve','b  C vs A: 2 of 3 seeds improve']):
+ ax.set(xticks=[0,1],xticklabels=names,xlim=(-.25,1.25),ylim=(4.85,5.8),ylabel='Predicted activity');ax.set_title(title,loc='left',fontweight='bold');ax.grid(axis='y',alpha=.18)
+axes[0].legend(frameon=False,fontsize=9,loc='upper left')
+fig.text(.09,.05,'Each line connects the same seed at round 5. C − B: reported mean +0.247, paired t-test p = 0.034.\nC − A: reported mean +0.089, p = 0.65. Only three seeds; no established advantage over the original checkpoint.\nValues are transcribed from REPORT_MAIN.md; reported differences can vary slightly from rounded displayed scores.',fontsize=9,color='#555')
+save(fig,'dna-design-paired-seeds')
