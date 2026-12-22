@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>RNA-JEPA: When does masking help RNA pairing? | Weimin Wu</title><meta content="RNA-JEPA predicts hidden RNA representations to improve base-pair recovery when structural templates are scarce. Results from three matched training seeds." name="description"/><link href="https://weiminwu2000.github.io/blog/rna-jepa.html" rel="canonical"/><link href="blog.css?v=20261022" rel="stylesheet"/><link href="../assets/favicon.svg" rel="icon"/><style>.results-figure img{border-radius:4px}.results-figure{margin:30px -140px}.results-figure figcaption{max-width:100%}.article-body .callout{font-size:20px}.article-body table{font-size:14px}.downloads{font-size:14px}@media(max-width:1100px){.results-figure{margin:30px 0}}</style></head>
+<body><a class="skip" href="#main">Skip to content</a><header><a class="brand" href="../index.html">Weimin Wu</a><nav aria-label="Main navigation"><a href="index.html">Blog</a><a href="../index.html#research">Research</a></nav></header>
+<main id="main"><div class="eyebrow">December 21, 2026 · RNA-JEPA · Research notes</div><h1>RNA-JEPA: When does masking help RNA pairing?</h1><p class="dek">Predicting hidden representations helps most when structural templates disappear. A matched comparison shows how much of the gain comes from the added training task.</p><p class="meta">Weimin Wu</p><div class="links"><a class="button primary" href="https://github.com/WeiminWu2000/RNA-JEPA">GitHub repository</a><a class="button" href="#results">See the results</a><a class="button" href="https://github.com/WeiminWu2000/RNA-JEPA/blob/main/README.md">Methods and evidence</a></div><div class="article-body"><p>The first base of a 120-letter RNA is a U. Its partner is an A at position 119. On the page, the two letters are almost as far apart as they can be. In the annotated structure, they meet at the end of a stem.</p>
+<p>A model can find that pair by consulting similar RNAs whose structures we already know. What happens when we take those examples away?</p>
+<p><strong>With one template, RNA-JEPA scored 79.30% exact F1.</strong> That beat the public GB.RNA checkpoint by 3.54 points. To find out how much the masked training task contributed, we trained the same network without it. The gap narrowed to 0.49 points.</p>
+<h2>What the model could see</h2>
+<p>A template is a training RNA aligned to the query. Its known pairs suggest where bases might meet in the new molecule. We excluded identical sequences.</p>
+<p>Both models used <a href="https://huggingface.co/genbio-ai/GB.RNA-1.6B">GB.RNA</a> to represent each base in context. We kept that encoder frozen. A trainable network combined its outputs with the alignment evidence to score possible pairs.</p>
+<figure class="results-figure"><a href="assets/rna-jepa/method.png"><img alt="The clean pass receives template evidence at the pair model. The extra masked pass predicts vectors without templates." loading="lazy" src="assets/rna-jepa/method.png"/></a><figcaption>The clean pass receives template evidence at the pair model. The extra masked pass predicts vectors without templates.</figcaption></figure>
+<p>RNA-JEPA added a training pass that hid a fifth of the bases before encoding and removed all templates. The network predicted a vector for each hidden base and a second vector describing its likely partner. We built the partner target by averaging clean embeddings, weighting candidates by their pairing scores.</p>
+<h2 id="results">The tie came first</h2>
+<p>We scored all 1,305 molecules in <a href="https://huggingface.co/datasets/genbio-ai/rna-secondary-structure-prediction">bpRNA-TS0</a>. Both ends of a pair had to match exactly. Each molecule contributed equally, and we averaged over three matched training seeds.</p>
+<div style="overflow-x:auto"><table>
+<thead>
+<tr>
+<th>Templates at prediction time</th>
+<th style="text-align: right;">Supervised</th>
+<th style="text-align: right;">With JEPA</th>
+<th style="text-align: right;">Gain in points</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Up to 12</td>
+<td style="text-align: right;">81.03%</td>
+<td style="text-align: right;">81.05%</td>
+<td style="text-align: right;">+0.02</td>
+</tr>
+<tr>
+<td>One</td>
+<td style="text-align: right;">78.80%</td>
+<td style="text-align: right;">79.30%</td>
+<td style="text-align: right;">+0.49</td>
+</tr>
+<tr>
+<td>None</td>
+<td style="text-align: right;">60.17%</td>
+<td style="text-align: right;">63.59%</td>
+<td style="text-align: right;">+3.42</td>
+</tr>
+</tbody>
+</table></div>
+<p>The first row was the main test. After seeing the tie, we tried removing every template, then keeping only the best alignment. We reused the same six checkpoints and recalibrated thresholds on validation data. The differences use unrounded scores.</p>
+<figure class="results-figure"><a href="assets/rna-jepa/effect.svg"><img alt="Paired exact F1 differences and 95% bootstrap intervals for all three template settings." loading="lazy" src="assets/rna-jepa/effect.svg"/></a><figcaption>Paired exact F1 differences and 95% bootstrap intervals for all three template settings.</figcaption></figure>
+<p>With one template, the 95% interval was +0.21 to +0.81 points when we resampled molecules while holding the trained models fixed. This interval does not include variation from training seeds or model selection. Keeping the original thresholds also favored JEPA.</p>
+<h2>Could we just copy the closest match?</h2>
+<p>We took the same single alignment and copied its annotated pairs directly. We also ran the public <a href="https://huggingface.co/genbio-ai/GB.RNA-1.6B-bpRNA_secondary_structure_prediction">GB.RNA checkpoint</a>, which predicts pairs without our template library. All four systems faced the same molecules and scoring rules.</p>
+<figure class="results-figure"><a href="assets/rna-jepa/baselines.svg"><img alt="Exact F1 on TS0 for direct transfer, GB.RNA, supervised training and RNA-JEPA." loading="lazy" src="assets/rna-jepa/baselines.svg"/></a><figcaption>Exact F1 on TS0 for direct transfer, GB.RNA, supervised training and RNA-JEPA.</figcaption></figure>
+<p>Copying alone scored 69.57%. GB.RNA reached 75.76%. Our supervised network already reached 78.80%, so most of the advantage over GB.RNA was present before we added masked prediction. RNA-JEPA improved on that supervised baseline in all three runs.</p>
+<p>Remember U1 and A119? Both models found that pair in every setting for seed 42. With one template, both recovered all 40 pairs of this RNA, <code>bpRNA_CRW_15573</code>, without an extra prediction. An average advantage can disappear on an individual molecule.</p>
+<h2>What the gain means</h2>
+<p>Masked prediction helped most when templates disappeared. Still, ordinary supervision with twelve templates outperformed RNA-JEPA with one.</p>
+<p>The two follow-up comparisons were exploratory. We reused the test set, and related RNAs can occur across splits. The extra training also bundled more computation with masking and template removal. A fresh family-separated test with an equal-compute control would help tell us how much credit belongs to the prediction target itself.</p><h2>Code and evidence</h2><p>Find the implementation, run records, and reproduction instructions at <a href="https://github.com/WeiminWu2000/RNA-JEPA"><strong>WeiminWu2000/RNA-JEPA</strong></a>. Related experiments: <a href="genome-jepa.html">Genome-JEPA</a> and <a href="cell-jepa.html">VC-JEPA</a>.</p><p class="note">Based on the supplied blog draft and the <a href="https://github.com/WeiminWu2000/RNA-JEPA">project repository</a>. All three figures are supplied by the project: the method illustration was generated with GPT Image, and the result plots use reported experimental scores. Raw predictions were not independently reanalyzed for this article.</p><p><a href="index.html">All research stories</a></p></div></main><footer>© 2026 Weimin Wu · <a href="../index.html">Back to homepage</a></footer></body></html>
