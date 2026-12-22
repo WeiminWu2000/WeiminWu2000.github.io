@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tissue-JEPA: Can we identify a cortical layer when the center RNA is missing? | Weimin Wu</title>
+<meta name="description" content="We hid the RNA at 3,110 spots in human cortex. A model learned from the surrounding tissue. Shuffling its training targets revealed how much the pairing mattered.">
+<link rel="canonical" href="https://weiminwu2000.github.io/blog/tissue-jepa.html">
+<link rel="stylesheet" href="blog.css?v=20261022">
+<link rel="icon" href="../assets/favicon.svg">
+<style>
+.article-body .callout{font-size:20px}.wide img{border-radius:10px;width:100%;display:block}.wide figcaption{max-width:100%}.article-body table{font-variant-numeric:tabular-nums}
+th:not(:first-child),td:not(:first-child){text-align:right}.table-scroll{border-radius:8px}.table-scroll table{min-width:0}
+@media(max-width:650px){.wide{margin:28px 0}.article-body .callout{padding:18px;font-size:18px}.links a{font-size:14px}th,td{padding:9px 4px;font-size:13px}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><a class="brand" href="../index.html">Weimin Wu</a><nav aria-label="Main navigation"><a href="index.html">Blog</a><a href="../index.html#research">Research</a></nav></header>
+<main id="main">
+<div class="eyebrow">December 22, 2026 · Tissue-JEPA · Research notes</div>
+<h1>Tissue-JEPA: Can we identify a cortical layer when the center RNA is missing?</h1>
+<p class="dek">Keep the microscope image. Hide one RNA measurement. How much can we learn about that spot from its six neighbors?</p>
+<p class="meta">Weimin Wu</p>
+<div class="links"><a class="button primary" href="#results">See the results</a><a class="button" href="assets/tissue-jepa/scores.csv" download>Download scores</a><a class="button" href="https://github.com/WeiminWu2000/Tissue-JEPA">GitHub · private</a></div>
+<div class="article-body">
+<h2>One spot in a sheet of cortex</h2>
+<p>Imagine looking at a thin slice of human brain. A pink and purple stain shows where cells sit. A second measurement tells us which genes are active at thousands of small circular spots across the slice. Each spot can contain several cells.</p>
+<p>Now pick a spot near the boundary between layers 2 and 3. Its six nearest neighbors may straddle that boundary. If we hide the RNA at the center, can a model still tell which side it belongs to?</p>
+<figure class="wide"><a href="assets/tissue-jepa/method.png"><img src="assets/tissue-jepa/method.png" alt="Six green sampling spots surround a hidden center on an illustrated tissue section. A curved ribbon shows the layers of the cortex." fetchpriority="high"></a><figcaption>The question mark represents the missing RNA measurement. The model still sees the stained tissue at the center. Conceptual illustration generated with GPT Image.</figcaption></figure>
+<h2>How we made the holes</h2>
+<p>We used the <a href="https://doi.org/10.1038/s41593-020-00787-0">Maynard human prefrontal cortex dataset</a> from <a href="https://research.libd.org/spatialLIBD/articles/spatialLIBD.html">spatialLIBD</a>. Each eligible spot has one of seven annotations, the six cortical layers or white matter. We chose the holes before reading the labels and kept them far enough apart that a hidden center could never serve as another center’s neighbor.</p>
+<ul>
+<li><strong>Training</strong> used 5,413 spots across six sections from two donors.</li>
+<li><strong>Validation</strong> used 1,874 spots from two other sections of those donors.</li>
+<li><strong>Testing</strong> used 3,110 spots across four sections from a third donor, Br8100.</li>
+</ul>
+<p>One training donor had no annotated layer 1 or layer 2 spots in our sample. A model could learn that a particular donor rarely supplies a label. We wanted it to learn what distinguishes layers within a section.</p>
+<h2>What the model learns</h2>
+<p>JEPA stands for Joint Embedding Predictive Architecture. The idea is to predict a compact representation of what is hidden. We started with <a href="https://doi.org/10.1038/s41592-025-02707-1">OmiCLIP</a>, which encodes histology images and ranked gene lists. We combined the center image with RNA from the six neighbors. We also kept quantitative expression counts, since two neighborhoods can rank genes in the same order but express them at different levels.</p>
+<p>We selected one gene panel by variability and a second by how consistently genes distinguished layers within training sections. A separate classifier learned the layer 2 versus layer 3 boundary from sections containing both. We held this decision rule fixed across three training approaches.</p>
+<ul>
+<li><strong>Supervised training</strong> learns the annotated layer.</li>
+<li><strong>Tissue-JEPA</strong> also learns to predict a vector that a frozen encoder makes from the center’s RNA during training. We remove that predictor at inference.</li>
+<li><strong>Shuffled targets</strong> use the same extra task, but each training spot receives another spot’s RNA vector from the same section.</li>
+</ul>
+<p>The shuffle preserves the collection of RNA vectors while breaking the connection to each spot. It lets us ask whether getting the pairing right matters.</p>
+<h2 id="results">What happened on Br8100?</h2>
+<p>We pooled the four test sections and calculated F1 for each layer and white matter. Macro-F1 gives all seven classes equal weight. We repeated training with the same starting weights and batch order across approaches for each seed.</p>
+<div class="table-scroll" role="region" aria-label="Macro-F1 by seed" tabindex="0">
+<table><caption>Test macro-F1 (%) by training seed</caption>
+<thead><tr><th scope="col">Seed</th><th scope="col">Supervised</th><th scope="col">Shuffled</th><th scope="col">Tissue-JEPA</th></tr></thead>
+<tbody>
+<tr><th scope="row">17</th><td>69.747</td><td>71.576</td><td>71.713</td></tr>
+<tr><th scope="row">42</th><td>70.260</td><td>71.392</td><td>71.658</td></tr>
+<tr><th scope="row">73</th><td>69.988</td><td>71.708</td><td>71.537</td></tr>
+<tr><th scope="row">Mean</th><td>69.998</td><td>71.559</td><td><strong>71.636</strong></td></tr>
+</tbody></table></div>
+<p><strong>Tissue-JEPA beat supervised training in all three runs.</strong> The mean gain was 1.638 percentage points. The shuffled model recovered most of that gain and finished first for seed 73.</p>
+<figure class="wide"><a href="assets/tissue-jepa/results.svg"><img src="assets/tissue-jepa/results.svg" loading="lazy" alt="Mean macro-F1 rose from 69.998 with supervision to 71.636 with Tissue-JEPA. The shuffled model reached 71.559 and the matched fixed classifier reached 71.503."></a><figcaption>Each dot is a training run on the same donor. The line spans the observed scores. Open the chart for a larger view.</figcaption></figure>
+<h3>How much did the learned representation add?</h3>
+<p>The strongest of 55 earlier local baseline configurations reached 71.471%. With our two gene panels and the same final classifier, leaving out the learned representation already gave 71.503%. Adding the Tissue-JEPA representation changed just 26, 28 and 26 predictions out of 3,110 across the three runs.</p>
+<div class="callout"><strong>The pairing question has a much smaller answer.</strong> Correct RNA targets added 0.078 points on average over shuffled targets. That small, inconsistent difference leaves open how much the model learned from the identity of the missing spot.</div>
+<h2>What this experiment can tell us</h2>
+<p>We had already seen results from earlier models on Br8100 when we designed this follow-up. We froze the new classifiers before scoring them, but this remains an exploratory comparison on one donor. Some spots share neighbors. OmiCLIP’s pretraining source list also includes the Maynard study. A new donor with separate layer 2 and layer 3 annotations would give us a stronger test.</p>
+<h2>Code and evidence</h2>
+<p>Download the <a href="assets/tissue-jepa/scores.csv">pooled and per-section scores</a> or open the <a href="https://github.com/WeiminWu2000/Tissue-JEPA">Tissue-JEPA repository</a> if you have access. The repository includes the training pipeline, comparison methods and confusion matrices.</p>
+<p>Related experiments include <a href="rna-jepa.html">RNA-JEPA</a>, <a href="genome-jepa.html">Genome-JEPA</a> and <a href="cell-jepa.html">VC-JEPA</a>.</p>
+<p><a href="index.html">All research stories</a></p>
+</div></main>
+<footer>© 2026 Weimin Wu · <a href="../index.html">Back to homepage</a></footer>
+</body></html>
