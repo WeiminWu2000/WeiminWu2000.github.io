@@ -25,6 +25,6 @@ for i,(v,c) in enumerate(zip(vals,colors)):
 ax.set(yticks=range(6),yticklabels=labels,xlim=(.565,.632),ylim=(5.6,-.7),xlabel='AvgBIO · equal weight per donor')
 ax.axhline(2.5,color='#bbb',ls=':',lw=1);ax.set_title('b  Adapted model and references',loc='left',fontweight='bold',pad=20)
 ax.grid(axis='x',alpha=.15);ax.set_axisbelow(True)
-fig.suptitle('Cell-JEPA: Average gains, different donor responses',fontsize=16,fontweight='bold',y=.96)
+fig.suptitle('VC-JEPA: Average gains, different donor responses',fontsize=16,fontweight='bold',y=.96)
 fig.text(.03,.055,'Three training seeds; the same two held-out donors. CPT and JEPA scores average all three seeds.\nExternal references were added after the paired experiment and use different input processing and training histories.',fontsize=10,color='#555')
 for ext in ['svg','pdf','png']:fig.savefig(OUT/f'cell-jepa-results.{ext}',dpi=180,bbox_inches='tight',facecolor='white')
