@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>ProtMotion-JEPA | Can a model anticipate a protein opening? | Weimin Wu</title><meta content="Explore eight frames of a protein opening. Compare ProtMotion-JEPA with three neural baselines and see how much predicting future features contributes." name="description"/><link href="https://weiminwu2000.github.io/blog/protmotion-jepa.html" rel="canonical"/><link href="blog.css?v=20261022" rel="stylesheet"/><link href="../assets/favicon.svg" rel="icon"/><style>.results-figure img{border-radius:4px}.results-figure{margin:30px -140px}.results-figure figcaption{max-width:100%}.article-body .callout{font-size:20px}.article-body table{font-size:14px}.downloads{font-size:14px}@media(max-width:1100px){.results-figure{margin:30px 0}}
+.motion{border:1px solid var(--line);border-radius:16px;background:white;margin:32px 0;padding:18px}
+.motion canvas{display:block;width:100%;height:clamp(270px,48vw,405px);touch-action:none;cursor:grab;background:radial-gradient(ellipse,#fff,#f6f5fb);border-radius:10px}
+.motion canvas:active{cursor:grabbing}
+.motion .controls,.motion .bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.motion .bar{justify-content:space-between;margin-bottom:12px;font-size:15px;color:var(--accent)}
+.motion .controls{margin-top:14px}
+.motion button,.motion select{font:inherit;font-size:14px;cursor:pointer;padding:8px 14px;color:var(--accent);background:white;border:1px solid #d6cbe5;border-radius:24px}
+.motion button:disabled,.motion select:disabled{opacity:.5;cursor:default}
+.motion #reveal{background:var(--accent);color:white}
+.motion output{display:block;font-size:15px;margin-top:12px;font-weight:600}
+.motion figcaption{margin:8px 0 0}
+td:not(:first-child),th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+tr.best{background:#f2edf9;font-weight:700}
+@media(max-width:650px){.motion{padding:11px}.motion button,.motion select{padding:8px 10px}td,th{padding:8px 5px}.article-body table{font-size:13px}.results-figure{margin:26px 0}.links{gap:8px}.button{padding:9px 14px}}
+</style><script defer src="assets/protmotion-jepa/motion.js"></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header><a class="brand" href="../index.html">Weimin Wu</a><nav aria-label="Main navigation"><a href="index.html">Blog</a><a href="../index.html#research">Research</a></nav></header>
+<main id="main"><div class="eyebrow">December 22, 2026 · ProtMotion-JEPA · Research notes</div><h1>ProtMotion-JEPA | Can a model anticipate a protein opening?</h1><p class="dek">ProtMotion-JEPA beat three neural baselines on every simulated path we tested. How much of that advantage came from learning to predict the future?</p>
+<p class="meta">Weimin Wu</p>
+<div class="links"><a class="button primary" href="https://github.com/WeiminWu2000/ProtMotion-JEPA">GitHub repository</a><a class="button" href="#movie">Try the forecast</a><a class="button" href="#results">See the results</a></div>
+<div class="article-body">
+<h2>Where will the lid be ten frames from now?</h2>
+<p>Imagine watching a protein open in slow motion. Part of the molecule stays relatively still while a flexible lid swings away from the center. Pause at frame 52. Given the last eight frames, could you draw the shape of the protein at frame 62?</p>
+<p>Try it with <strong>adenylate kinase</strong>, an enzyme that helps cells balance their supply of energy-carrying molecules. Play the observed frames, rotate the protein and follow the amber lid. The blue line shows the forecast. Select <strong>Reveal simulation</strong> to see the saved answer in green.</p>
+<figure id="movie" class="motion">
+<div class="bar"><strong id="stamp">Frame 52 → 62</strong><select id="model" aria-label="Choose the prediction target"><option value="8">ProtMotion-JEPA</option><option value="9">Current features</option></select></div>
+<canvas id="view" tabindex="0" aria-label="Rotatable protein backbone. Drag or use arrow keys to rotate. The lid is amber, NMP teal and core gray.">The forecast and simulation are compared in the paragraph below.</canvas>
+<div class="controls"><button id="play">Play history</button><button id="reveal">Reveal simulation</button><button id="reset">Reset view</button></div>
+<output id="error" aria-live="polite"></output>
+<figcaption>Path 176. Drag or use arrow keys to rotate. Gray marks the core, teal the NMP region and amber the lid. The player shows frames 45–52 and a single forecast for frame 62.</figcaption></figure>
+<p>We picked this example before scoring the models. ProtMotion-JEPA misses by <strong>0.5416 Å</strong>. Switch to the model trained to reconstruct current features and the error falls to <strong>0.5411 Å</strong>. The control wins this frame. Average over all 32 starting points on the same path and the result flips.</p>
+<h2>One protein, 200 simulated openings</h2>
+<p>The <a href="https://doi.org/10.6084/m9.figshare.7165306.v2">DIMS dataset</a> contains separate simulations of <em>E. coli</em> adenylate kinase moving from a closed to an open shape. We aligned each frame on the central core using a fixed training reference. That leaves the lid and a second mobile region, NMP, free to move relative to it.</p>
+<p>We kept each movie intact when splitting the data. We used <strong>160 paths for training</strong>, <strong>20 for validation</strong> and <strong>20 for testing</strong>. Neighboring windows can overlap, so we averaged the 32 forecasts within each path and gave every path equal weight.</p>
+<p>Each forecast places one backbone point, the alpha carbon (Cα), for each of 214 amino acids. We measure root mean square deviation (RMSD) from the simulated positions in ångströms (Å). Lower is better.</p>
+<h2>What should the model learn to predict?</h2>
+<p>Our first experiment used a recurrent network to predict how far each point would move. We added a second training task inspired by Joint-Embedding Predictive Architecture (JEPA). A frozen structure encoder, <a href="https://github.com/facebookresearch/esm/tree/main/examples/inverse_folding">ESM-IF1</a>, summarized the three regions at the future frame. The network learned to predict those summaries from the past.</p>
+<figure class="results-figure"><a href="assets/protmotion-jepa/method.png"><img loading="lazy" src="assets/protmotion-jepa/method.png" alt="Eight structures feed a recurrent model. An optional training head predicts future features alongside the coordinate forecast."></a><figcaption>Our first experiment. Adding the extra prediction head slightly raised mean error, from 0.6834 to 0.6863 Å. The interactive example above uses the follow-up model.</figcaption></figure>
+<p>For the follow-up, we started with a shared coordinate forecast. We removed the variation in the encoder features that this forecast already explained. We then asked whether the remaining information could help correct the position and shape of each region.</p>
+<ul><li><strong>Current-feature control.</strong> Reconstruct the encoder features at the last observed frame.</li><li><strong>ProtMotion-JEPA.</strong> Predict the encoder features ten frames ahead.</li></ul>
+<p>Both models used the same eight observations, predictor size and eight calibration coefficients. Only the time of the training target changed. At prediction time, both saw only the past.</p>
+<h2 id="results">How well did ProtMotion-JEPA forecast the opening?</h2>
+<div class="table-scroll"><table><caption>Mean test RMSD over 20 paths. The last two columns show how much ProtMotion-JEPA reduced error and how often it won against each alternative.</caption>
+<thead><tr><th scope="col">Forecast</th><th scope="col">RMSD (Å)</th><th scope="col">Reduction</th><th scope="col">Wins</th></tr></thead>
+<tbody><tr><td>Transformer</td><td>0.658774</td><td>13.591%</td><td>20/20</td></tr>
+<tr><td>GVP-GNN</td><td>0.646302</td><td>11.924%</td><td>20/20</td></tr>
+<tr><td>EGNN</td><td>0.644231</td><td>11.641%</td><td>20/20</td></tr>
+<tr><td>Shared forecast</td><td>0.569661</td><td>0.074%</td><td>19/20</td></tr>
+<tr><td>Current features</td><td>0.569627</td><td>0.068%</td><td>17/20</td></tr>
+<tr class="best"><td>ProtMotion-JEPA</td><td>0.569237</td><td>—</td><td>—</td></tr>
+</tbody></table></div>
+<h3>Comparing complete models</h3>
+<p>We trained a Transformer to read the sequence of poses and two graph networks, GVP-GNN and EGNN, to track movement among neighboring residues. Each used the same coordinate histories and forecast the same 640 test windows. We averaged each baseline’s path errors across three training seeds.</p>
+<figure class="results-figure"><a href="assets/protmotion-jepa/baseline_paths.svg"><img loading="lazy" src="assets/protmotion-jepa/baseline_paths.svg" alt="ProtMotion-JEPA has lower error than all three neural baselines on each of the 20 paths."></a><figcaption>Each column is one simulated opening. The green dot is the ProtMotion-JEPA error. The other three markers show the neural baselines on that same path.</figcaption></figure>
+<p>ProtMotion-JEPA reduced error by <strong>13.59% against Transformer, 11.92% against GVP-GNN and 11.64% against EGNN</strong>. It won on every path against all three (adjusted <em>p</em> &lt; 0.00002 each). The full model also had access to pretrained structural features. The shared forecast alone reached 0.569661 Å, already ahead of all three baselines.</p>
+<h3>Isolating the effect of predicting future features</h3>
+<p>With model capacity and inputs held fixed, predicting future features reduced error from 0.569627 to 0.569237 Å. That is a <strong>0.068% reduction</strong>. The direction of the gain held across all five development folds.</p>
+<figure class="results-figure"><a href="assets/protmotion-jepa/paired_paths.svg"><img loading="lazy" src="assets/protmotion-jepa/paired_paths.svg" alt="Future features helped on 17 paths and hurt on three."></a><figcaption>Each point shows the control error minus the JEPA error. Above zero favors JEPA. Path 176, the opening example, is the sixth point from the left.</figcaption></figure>
+<p>The mean gain was 0.000390 Å. Resampling whole paths 10,000 times gave a 95% bootstrap interval of 0.000257–0.000519 Å. The two-sided paired sign-flip test gave <em>p</em> = 0.00016 after Holm adjustment across seven comparisons.</p>
+<h2>What the experiment tells us</h2>
+<p><strong>The full system made a sizable improvement over the neural baselines. Predicting future features contributed a much smaller, consistent gain.</strong> Its biological significance remains unclear. We examined the same test paths across several experiments, so independent replication is still needed.</p>
+<p>These simulations follow a directed opening of one protein. Ten saved frames have no calibrated physical duration. Forecasting a shape along this route tells us little about when the enzyme would open spontaneously.</p>
+<h2>Code and evidence</h2>
+<p>Explore the <a href="https://github.com/WeiminWu2000/ProtMotion-JEPA">ProtMotion-JEPA repository</a>, <a href="https://github.com/WeiminWu2000/ProtMotion-JEPA/blob/main/bridge/axes_test.json">per-path test scores</a> and <a href="https://github.com/WeiminWu2000/ProtMotion-JEPA/blob/main/bridge/axes.json">development folds</a>. Related stories include <a href="rna-jepa.html">RNA-JEPA</a>, <a href="genome-jepa.html">Genome-JEPA</a> and <a href="cell-jepa.html">VC-JEPA</a>.</p>
+<p class="note">DIMS simulations by Oliver Beckstein, Sean L. Seyler and Avishek Kumar, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We aligned the structures and extracted Cα traces. The viewer uses saved coordinates and model predictions. Both result plots use measured path scores.</p>
+<p><a href="index.html">All research stories</a></p></div></main><footer>© 2026 Weimin Wu · <a href="../index.html">Back to homepage</a></footer></body></html>
