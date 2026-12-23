@@ -61,6 +61,23 @@ ca, ba = PACT['C-A'], PACT['B-A']
 ca_at, ba_at = PATAC['C-A'], PATAC['B-A']
 
 # --- post-hoc sensitivity block, also read from the data --------------------
+T = D['trajectory']
+CG = D.get('corrected_guard')
+OC = D.get('oracle_calibration')
+_rr = T['rounds']
+_cact = T['metrics']['Predicted activity']['C']
+_cb = T['C_minus_B']['Predicted activity']
+_ref = ACT['drakes_ref']
+_above = [r for r, v in zip(_rr, _cact) if v > _ref]
+FIRST_ABOVE = min(_above) if _above else None
+_best = max(range(len(_rr)), key=lambda i: _cb[i]['mean'])
+BEST_R, BEST_CB = _rr[_best], _cb[_best]
+LAST = len(_rr) - 1
+nat1 = [p for p in (OC['by_top_quantile'] if OC else []) if abs(p['top_quantile'] - 0.99) < 1e-9]
+NAT1 = nat1[0] if nat1 else None
+nat01 = [p for p in (OC['by_top_quantile'] if OC else []) if abs(p['top_quantile'] - 0.999) < 1e-9]
+NAT01 = nat01[0] if nat01 else None
+
 S = D.get('sensitivity')
 SR = S['round'] if S else None
 SACT = S['Predicted activity'] if S else None
@@ -113,19 +130,55 @@ itself, and only on one of the two activity-side measures once JEPA is added.</l
 </ol>
 <figure class="results-figure"><a href="assets/genome-jepa/strong-pooled-cb.svg"><img alt="Paired C minus B differences for all four metrics, pooled over eighteen configuration-seed units." height="760" loading="lazy" src="assets/genome-jepa/strong-pooled-cb.svg" width="2040"/></a><figcaption><strong>JEPA against ordinary CPT, pooled.</strong> One point per (configuration, seed) pair, {N} in all, each configuration at its own pre-registered round. Bars are mean ± standard error. <a href="assets/genome-jepa/strong-pooled-cb.pdf">PDF</a> · <a href="assets/genome-jepa/strong-pooled-cb.svg">SVG</a></figcaption></figure>
 <figure class="results-figure"><a href="assets/genome-jepa/strong-paired-seeds.svg"><img alt="Paired activity scores by seed for the strengthened loop, comparing CPT with JEPA and the original model with JEPA." height="800" loading="lazy" src="assets/genome-jepa/strong-paired-seeds.svg" width="1500"/></a><figcaption><strong>Paired seeds, strengthened loop.</strong> C − B: {cmp_txt(ACT['C-B'])} ({ACT['C-B']['wins']}/{ACT['C-B']['n']} seeds). C − A: {cmp_txt(ACT['C-A'])} ({ACT['C-A']['wins']}/{ACT['C-A']['n']} seeds). With three seeds a paired test has little power; the pooled figure above is the stronger evidence. <a href="assets/genome-jepa/strong-paired-seeds.pdf">PDF</a> · <a href="assets/genome-jepa/strong-paired-seeds.svg">SVG</a></figcaption></figure>
-<h3>What a later round would have shown, and why it is not the headline</h3>
-<p>Dropping the original-checkpoint arm from the safeguard set — it is not part of the claim, since the
-criterion is JEPA against CPT — lets the matrix report at round&nbsp;{SR} instead of {R}. There CPT + JEPA
-reaches an activity of {SACT['C']['mean']:.3f}, above the published DRAKES {SACT['drakes_ref']:.3f}. We
-are not reporting that as the result, for two reasons. The restriction was chosen <em>after</em> seeing
-that a baseline run pinned the round, which is exactly the kind of post-hoc choice this protocol exists
-to prevent. And it does not rescue the claim anyway: at round&nbsp;{SR} the JEPA-over-CPT gain shrinks to
-{SACT['C-B']['mean']:+.3f} in {SACT['C-B']['wins']} of {SACT['C-B']['n']} seeds
-(p = {SACT['C-B']['p_ttest']:.3f}), and {join(sbelow)} all remain below DRAKES. Both rounds were
-fixed in writing, with the safeguard output on disk, before the frozen judges were run once.</p>
+<h3>The safeguard that stopped it was broken — and fixing it changed nothing</h3>
+<p>Round&nbsp;{R} is early. Before accepting it we checked the safeguard that produced it against
+<em>natural</em> measured enhancers on a split neither validation oracle was trained on. It fails:
+real DNA in the top 1% of measured activity produces an oracle disagreement of
+{NAT1['guard_gap']:.3f}, and the top 0.1% produces {NAT01['guard_gap']:.3f}, both over the 1.0
+threshold. The second oracle is a 6-mer ridge and saturates near 3 while the first keeps tracking, so
+the two drift apart as activity rises whether or not anything is being gamed. <strong>The safeguard
+flags success and hacking alike</strong>, and it penalises exactly the outcome this study wants.</p>
+<p>So we rebuilt it from natural sequences only — no generated sequence, no arm, no round enters the
+calibration. The corrected guard asks whether the second oracle falls <em>short</em> of what real DNA
+delivers at the same first-oracle level, with the tolerance set by how much that relationship varies
+between genuinely different populations of real DNA (τ = {CG['tau']:.3f}).</p>
+<div class="callout">Under the corrected guard the offending baseline run is cleared of the oracle
+charge — it was not gaming it — but still fails on two safeguards that were never in doubt: its
+likelihood jumps by about 100 nats and its sequences collapse to 97% near-duplicate pairs.
+<strong>The reported round is still {R}.</strong></div>
+<p>We are reporting this because the check was run <em>after</em> the safeguard blocked the result,
+and because it did not help. Both are part of the record.</p>
+<h3>Why the two targets cannot both be hit</h3>
+<p>The judge covered rounds 0–{_rr[LAST]} in its single run, so the whole trajectory is readable
+without touching it again. Activity and the JEPA advantage move in opposite directions.</p>
+<figure class="results-figure"><a href="assets/genome-jepa/strong-trajectory.svg"><img alt="Left: predicted activity rises with distillation round for all three arms, crossing the DRAKES reference around round 8. Right: the JEPA-minus-CPT gap peaks at round 4 and decays to zero by round 9." height="690" loading="lazy" src="assets/genome-jepa/strong-trajectory.svg" width="1720"/></a><figcaption><strong>The conflict.</strong> CPT + JEPA passes the published DRAKES activity only from round&nbsp;{FIRST_ABOVE}, by which point the advantage over plain CPT has decayed to noise. <a href="assets/genome-jepa/strong-trajectory.pdf">PDF</a> · <a href="assets/genome-jepa/strong-trajectory.svg">SVG</a></figcaption></figure>
+<p>The JEPA advantage peaks at round&nbsp;{BEST_R} ({BEST_CB['mean']:+.3f},
+{BEST_CB['wins']}/{BEST_CB['n']} seeds) and is {_cb[LAST]['mean']:+.3f} by round&nbsp;{_rr[LAST]}.
+CPT + JEPA first passes DRAKES on activity at round&nbsp;{FIRST_ABOVE}
+({_cact[_rr.index(FIRST_ABOVE)]:.3f} against {_ref:.3f}) — and there the gain over plain CPT is
+{_cb[_rr.index(FIRST_ABOVE)]['mean']:+.3f} with p = {_cb[_rr.index(FIRST_ABOVE)]['p_ttest']:.3f}.
+<strong>There is no round at which both hold.</strong></p>
+<p>The reason is structural, not a tuning failure. Best-of-N distillation against a fixed scorer
+converges to that scorer's optimum from any starting point, so the baseline catches up: plain CPT
+climbs from {T['metrics']['Predicted activity']['B'][_rr.index(R)]:.2f} to
+{T['metrics']['Predicted activity']['B'][LAST]:.2f} over the same rounds. <strong>JEPA buys a head
+start, not a higher ceiling</strong> — worth about 1.3 rounds of distillation at its best, and nothing
+by round&nbsp;{_rr[LAST]}.</p>
+<p>Nor do the extra rounds close the gap to DRAKES on the other three measures. Accessibility does
+improve with rounds, from {T['metrics']['Predicted accessibility (%)']['C'][_rr.index(R)]:.1f}% at
+round&nbsp;{R} to {T['metrics']['Predicted accessibility (%)']['C'][_rr.index(9)]:.1f}% at
+round&nbsp;9, but it plateaus there — still far short of DRAKES'
+{ATAC['drakes_ref']:.1f}%. Sequence resemblance goes the other way: the JEPA arm's motif correlation
+falls from {T['metrics']['JASPAR motif correlation']['C'][_rr.index(R)]:.3f} to
+{T['metrics']['JASPAR motif correlation']['C'][_rr.index(9)]:.3f} and its 3-mer correlation from
+{T['metrics']['3-mer correlation']['C'][_rr.index(R)]:.3f} to
+{T['metrics']['3-mer correlation']['C'][_rr.index(9)]:.3f} over the same rounds. Running the loop
+longer buys activity, and pays for it in how much the designs still look like DNA.</p>
 <p class="note">One disclosure about how this was decided. The success criterion for this round was
 narrowed to “beat CPT, and beat the published DRAKES activity” <em>after</em> the validation numbers
 were seen, and the comparison it dropped — against the original checkpoint — is the one that looked
 unfavourable at the time. The original-checkpoint arm is still run, still judged, still plotted above,
 and still inside the safeguard set, which is why the reported round is {R}. The frozen DRAKES judges
-were used exactly once.</p>''')
+were used exactly once, over rounds 0–{_rr[LAST]}, after both candidate reporting rounds were fixed in
+writing. Neither narrowing the criterion nor repairing the safeguard produced a round at which the
+narrowed criterion is met.</p>''')

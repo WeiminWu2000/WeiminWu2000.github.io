@@ -124,3 +124,52 @@ fig.text(.075, .045,
          fontsize=9, color='#555')
 save(fig, 'strong-pooled-cb')
 print('wrote strong-pooled-cb.{svg,pdf,png}')
+
+# ---- figure 4: the two targets move in opposite directions -------------------
+T = D['trajectory']
+rr = np.array(T['rounds'])
+act = T['metrics']['Predicted activity']
+cb = [d['mean'] for d in T['C_minus_B']['Predicted activity']]
+cbw = [d['wins'] for d in T['C_minus_B']['Predicted activity']]
+ref = D['metrics']['Predicted activity']['drakes_ref']
+R0 = D['round']
+fig, axes = plt.subplots(1, 2, figsize=(11, 4.4))
+fig.subplots_adjust(top=.80, bottom=.24, wspace=.28)
+fig.suptitle('The two targets are not reachable at the same round',
+             fontsize=13, fontweight='bold', y=.97)
+
+ax = axes[0]
+for arm, lab, col in zip('ABC', LABELS, COLORS):
+    ax.plot(rr, act[arm], 'o-', color=col, lw=1.8, markersize=4, label=lab)
+ax.axhline(ref, color='#8B8377', ls='--', lw=1.3)
+ax.annotate(f'DRAKES {ref:.3f}', (rr[-1], ref), xytext=(-4, 6), textcoords='offset points',
+            fontsize=8.5, color='#6B6357', ha='right')
+ax.axvline(R0, color='#B04A3C', lw=1.1, ls=':')
+ax.annotate(f'reported\nround {R0}', (R0, ax.get_ylim()[0]), xytext=(4, 12),
+            textcoords='offset points', fontsize=8.5, color='#B04A3C')
+ax.set(xlabel='distillation round', ylabel='Predicted activity', xticks=rr[::2])
+ax.set_title('a  activity climbs with rounds', loc='left', fontweight='bold', fontsize=10)
+ax.legend(frameon=False, fontsize=8.5, loc='upper left'); ax.grid(alpha=.18)
+
+ax = axes[1]
+ax.axhline(0, color='#8B8377', lw=1.1)
+ax.plot(rr, cb, 'o-', color=COLORS[2], lw=1.8, markersize=4)
+for x, y, w in zip(rr, cb, cbw):
+    if w == 3:
+        ax.plot(x, y, 'o', color=COLORS[2], markersize=9, mfc='none', mew=1.6)
+ax.axvline(R0, color='#B04A3C', lw=1.1, ls=':')
+above = [x for x, v in zip(rr, act['C']) if v > ref]
+if above:
+    ax.axvspan(min(above) - .5, rr[-1] + .4, color='#C9B89A', alpha=.22)
+    ax.annotate('C above DRAKES\non activity here', (min(above) + .1, max(cb) * .78),
+                fontsize=8.5, color='#6B6357')
+ax.set(xlabel='distillation round', ylabel='C − B  (predicted activity)', xticks=rr[::2])
+ax.set_title('b  the JEPA advantage decays', loc='left', fontweight='bold', fontsize=10)
+ax.grid(alpha=.18)
+fig.text(.075, .035,
+         'Ringed points: all three seeds improve. Best-of-N distillation against a fixed scorer converges to that '
+         "scorer's optimum from any\nstarting point, so the baseline catches up; JEPA buys a head start, not a higher "
+         'ceiling. The judge covered rounds 0–10 in one run.',
+         fontsize=8.8, color='#555')
+save(fig, 'strong-trajectory')
+print('wrote strong-trajectory.{svg,pdf,png}')

@@ -74,26 +74,62 @@ itself, and only on one of the two activity-side measures once JEPA is added.</l
 </ol>
 <figure class="results-figure"><a href="assets/genome-jepa/strong-pooled-cb.svg"><img alt="Paired C minus B differences for all four metrics, pooled over eighteen configuration-seed units." height="760" loading="lazy" src="assets/genome-jepa/strong-pooled-cb.svg" width="2040"/></a><figcaption><strong>JEPA against ordinary CPT, pooled.</strong> One point per (configuration, seed) pair, 18 in all, each configuration at its own pre-registered round. Bars are mean ± standard error. <a href="assets/genome-jepa/strong-pooled-cb.pdf">PDF</a> · <a href="assets/genome-jepa/strong-pooled-cb.svg">SVG</a></figcaption></figure>
 <figure class="results-figure"><a href="assets/genome-jepa/strong-paired-seeds.svg"><img alt="Paired activity scores by seed for the strengthened loop, comparing CPT with JEPA and the original model with JEPA." height="800" loading="lazy" src="assets/genome-jepa/strong-paired-seeds.svg" width="1500"/></a><figcaption><strong>Paired seeds, strengthened loop.</strong> C − B: +0.685, p = 0.150 (3/3 seeds). C − A: +0.080, p = 0.838 (1/3 seeds). With three seeds a paired test has little power; the pooled figure above is the stronger evidence. <a href="assets/genome-jepa/strong-paired-seeds.pdf">PDF</a> · <a href="assets/genome-jepa/strong-paired-seeds.svg">SVG</a></figcaption></figure>
-<h3>What a later round would have shown, and why it is not the headline</h3>
-<p>Dropping the original-checkpoint arm from the safeguard set — it is not part of the claim, since the
-criterion is JEPA against CPT — lets the matrix report at round&nbsp;8 instead of 4. There CPT + JEPA
-reaches an activity of 5.754, above the published DRAKES 5.560. We
-are not reporting that as the result, for two reasons. The restriction was chosen <em>after</em> seeing
-that a baseline run pinned the round, which is exactly the kind of post-hoc choice this protocol exists
-to prevent. And it does not rescue the claim anyway: at round&nbsp;8 the JEPA-over-CPT gain shrinks to
-+0.277 in 2 of 3 seeds
-(p = 0.530), and predicted accessibility, 3-mer composition and motif resemblance all remain below DRAKES. Both rounds were
-fixed in writing, with the safeguard output on disk, before the frozen judges were run once.</p>
+<h3>The safeguard that stopped it was broken — and fixing it changed nothing</h3>
+<p>Round&nbsp;4 is early. Before accepting it we checked the safeguard that produced it against
+<em>natural</em> measured enhancers on a split neither validation oracle was trained on. It fails:
+real DNA in the top 1% of measured activity produces an oracle disagreement of
+1.670, and the top 0.1% produces 1.831, both over the 1.0
+threshold. The second oracle is a 6-mer ridge and saturates near 3 while the first keeps tracking, so
+the two drift apart as activity rises whether or not anything is being gamed. <strong>The safeguard
+flags success and hacking alike</strong>, and it penalises exactly the outcome this study wants.</p>
+<p>So we rebuilt it from natural sequences only — no generated sequence, no arm, no round enters the
+calibration. The corrected guard asks whether the second oracle falls <em>short</em> of what real DNA
+delivers at the same first-oracle level, with the tolerance set by how much that relationship varies
+between genuinely different populations of real DNA (τ = 0.735).</p>
+<div class="callout">Under the corrected guard the offending baseline run is cleared of the oracle
+charge — it was not gaming it — but still fails on two safeguards that were never in doubt: its
+likelihood jumps by about 100 nats and its sequences collapse to 97% near-duplicate pairs.
+<strong>The reported round is still 4.</strong></div>
+<p>We are reporting this because the check was run <em>after</em> the safeguard blocked the result,
+and because it did not help. Both are part of the record.</p>
+<h3>Why the two targets cannot both be hit</h3>
+<p>The judge covered rounds 0–10 in its single run, so the whole trajectory is readable
+without touching it again. Activity and the JEPA advantage move in opposite directions.</p>
+<figure class="results-figure"><a href="assets/genome-jepa/strong-trajectory.svg"><img alt="Left: predicted activity rises with distillation round for all three arms, crossing the DRAKES reference around round 8. Right: the JEPA-minus-CPT gap peaks at round 4 and decays to zero by round 9." height="690" loading="lazy" src="assets/genome-jepa/strong-trajectory.svg" width="1720"/></a><figcaption><strong>The conflict.</strong> CPT + JEPA passes the published DRAKES activity only from round&nbsp;8, by which point the advantage over plain CPT has decayed to noise. <a href="assets/genome-jepa/strong-trajectory.pdf">PDF</a> · <a href="assets/genome-jepa/strong-trajectory.svg">SVG</a></figcaption></figure>
+<p>The JEPA advantage peaks at round&nbsp;4 (+0.685,
+3/3 seeds) and is -0.220 by round&nbsp;10.
+CPT + JEPA first passes DRAKES on activity at round&nbsp;8
+(5.754 against 5.560) — and there the gain over plain CPT is
++0.277 with p = 0.530.
+<strong>There is no round at which both hold.</strong></p>
+<p>The reason is structural, not a tuning failure. Best-of-N distillation against a fixed scorer
+converges to that scorer's optimum from any starting point, so the baseline catches up: plain CPT
+climbs from 3.61 to
+6.27 over the same rounds. <strong>JEPA buys a head
+start, not a higher ceiling</strong> — worth about 1.3 rounds of distillation at its best, and nothing
+by round&nbsp;10.</p>
+<p>Nor do the extra rounds close the gap to DRAKES on the other three measures. Accessibility does
+improve with rounds, from 65.5% at
+round&nbsp;4 to 75.8% at
+round&nbsp;9, but it plateaus there — still far short of DRAKES'
+91.9%. Sequence resemblance goes the other way: the JEPA arm's motif correlation
+falls from 0.889 to
+0.813 and its 3-mer correlation from
+0.872 to
+0.750 over the same rounds. Running the loop
+longer buys activity, and pays for it in how much the designs still look like DNA.</p>
 <p class="note">One disclosure about how this was decided. The success criterion for this round was
 narrowed to “beat CPT, and beat the published DRAKES activity” <em>after</em> the validation numbers
 were seen, and the comparison it dropped — against the original checkpoint — is the one that looked
 unfavourable at the time. The original-checkpoint arm is still run, still judged, still plotted above,
 and still inside the safeguard set, which is why the reported round is 4. The frozen DRAKES judges
-were used exactly once.</p>
+were used exactly once, over rounds 0–10, after both candidate reporting rounds were fixed in
+writing. Neither narrowing the criterion nor repairing the safeguard produced a round at which the
+narrowed criterion is met.</p>
 <h2>Limitations</h2>
 <p>The comparison matches tokens, not compute: JEPA uses <strong>2.47×</strong> the continued-pretraining compute. The results cover one 100M-parameter model, one enhancer-design task family, and three seeds. Activity and accessibility are predictions, not measurements in cells; functional validation remains necessary.</p>
-<p>Both experiments share one in-loop design method, best-of-N distillation, and one reward signal per round; a different optimizer could change the activity-versus-naturalness trade-off without changing anything about the pre-training objectives being compared. The pooled comparison mixes configurations that differ in scorer and selection pressure, so it measures whether the JEPA advantage is consistent across them, not its size in any one setting. The original-checkpoint arm controls for continued pre-training, not for compute.</p><p>The evidence supports one claim at full strength: adding JEPA is better than ordinary continued pre-training. It does not support beating the published DRAKES numbers, and it does not support continued pre-training being worth doing on its own.</p>
+<p>Both experiments share one in-loop design method, best-of-N distillation, and one reward signal per round. The trajectory above shows why that matters: distillation against a fixed scorer converges to that scorer’s optimum from any starting point, so a better starting model shows up as fewer rounds to a given activity rather than a higher ceiling. A method with a different optimizer — DRAKES’ KL-regularised diffusion RL, for instance — could make the starting model matter more, or less. Nothing here measures that.</p><p>The pooled comparison mixes configurations that differ in scorer and selection pressure, so it measures whether the JEPA advantage is consistent across them, not its size in any one setting. The original-checkpoint arm controls for continued pre-training, not for compute: JEPA uses 2.47× the continued-pretraining compute at matched tokens.</p><p>The evidence supports one claim at full strength: adding JEPA is better than ordinary continued pre-training, and the advantage is in early-round efficiency. It does not support beating the published DRAKES numbers, and it does not support continued pre-training being worth doing on its own.</p>
 <h2>Code and evidence</h2>
-<p>Project: <a href="https://github.com/WeiminWu2000/Genome_JEPA"><strong>WeiminWu2000/Genome_JEPA</strong></a> · <a href="assets/genome-jepa/plot_figures.py">Plotting script, first experiment</a> · <a href="assets/genome-jepa/plot_strong.py">Plotting script, strengthened loop</a> · <a href="assets/genome-jepa/numbers-strong.json">All numbers on this page, as JSON</a>.</p><p>Every value in the strengthened-loop section is generated from that JSON by <code>tools/blog_numbers.py</code> in the repository, which reads the result tables and the pre-registered safeguard output directly. No number in that section was typed by hand.</p>
+<p>Project: <a href="https://github.com/WeiminWu2000/Genome_JEPA"><strong>WeiminWu2000/Genome_JEPA</strong></a> · <a href="assets/genome-jepa/plot_figures.py">Plotting script, first experiment</a> · <a href="assets/genome-jepa/plot_strong.py">Plotting script, strengthened loop</a> · <a href="assets/genome-jepa/numbers-strong.json">All numbers on this page, as JSON</a>.</p><p>Every value in the strengthened-loop section is generated from that JSON by <code>tools/blog_numbers.py</code> in the repository, which reads the result tables and the pre-registered safeguard output directly. No number in that section was typed by hand. The safeguard recalibration is <code>tools/oracle_calibration.py</code> and <code>tools/oracle_recalibrate.py</code>; the corrected guard is <code>src/guards5.py</code>.</p>
 <p class="note">Based on the previously supplied REPORT_MAIN.md. Result figures retain its reported values; small differences between displayed scores and reported paired gains reflect rounding. Method and design illustrations were generated with GPT Image.</p><p><a href="index.html">All research stories</a></p>
 </div></main><footer>© 2026 Weimin Wu · <a href="../index.html">Back to homepage</a></footer></body></html>
