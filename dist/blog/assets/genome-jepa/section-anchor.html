@@ -1,0 +1,24 @@
+<p>One objection stands out here, and it has a name. DRAKES does not do best-of-N
+distillation at all: it optimises the reward with a <em>KL penalty</em> holding the model near where
+it started. A penalty like that is the textbook cure for exactly this failure. An earlier comparison
+in this project had tested one and found nothing — but those runs kept 1 in 50 and never collapsed,
+so there was nothing for the penalty to hold back. The cure had been tested only where the disease
+was absent.</p>
+<p>So it was run properly: the collapsing configuration, three times, differing only in the strength
+of the anchor. It works. At the strongest setting, diversity never moves — 0.009 at
+round&nbsp;4 against the 0.203 of the unanchored control — and the model emits
+only <strong>2 exact duplicates in 49,852</strong> sequences at a
+single round, and none at any other, where the control reaches
+82%.</p>
+<p>It also does not help. The anchor strong enough to stop the memorisation holds the model so close
+to its starting point that the best activity it reaches, at a round that still passes the diversity
+safeguard, is <strong>2.53</strong> — against
+<strong>5.39</strong> for the ordinary, less selective loop that needs no anchor
+at all. By the next round it is falling (1.55), so waiting does not recover it.
+The anchor converts a collapse into a standstill.</p>
+<p class="note">A correction worth recording: the falsifying outcome written down before this run
+said <em>no anchor strength keeps diversity intact while the reward still climbs</em>, and the
+strongest anchor satisfies that as written — the reward does climb, just slowly. That bar was set
+too low. The bar that matters is reaching higher activity at a usable round than the method already
+reaches without any anchor, and by that bar every setting fails. Read literally, the criterion as
+written would have licensed calling this a rescue.</p>

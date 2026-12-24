@@ -1,0 +1,44 @@
+<h3>The last lever: more selection pressure</h3>
+<p>The trade-off above has two ways out. Running the loop longer was one, and it fails because the
+baseline catches up. The other is to push harder each round — keep fewer, better sequences, so the
+model moves further per step and reaches the target before the baseline converges.</p>
+<p>There was reason to think this might work. The JEPA lead measured at <em>equal activity</em>
+rather than equal round does grow with selectivity: at activity 3.0 it is +0.251 when the loop keeps
+1 in 50, and +0.438 at 1 in 250. The speed-up each 5× buys also grows as activity rises, so the
+simple extrapolation that called this route unaffordable was reading a curve as a line.</p>
+<p>So it was run. The configuration is the strengthened loop with <strong>one</strong> variable
+changed: keep <strong>120</strong> of 150,000 candidates instead of 600 — five times more selective
+— while raising the number of epochs on the kept set five-fold, so each round still performs the
+same 3,000 sample-passes of fine-tuning. It warm-starts from the same domain-adapted checkpoints,
+and round 0 reproduces the earlier run to four decimal places, so the two experiments differ only
+in selectivity.</p>
+<p>The falsifying outcome was written down before launch: <em>keeping 120 sequences instead of 600
+collapses diversity, the 8-mer safeguard fires early, and the last usable round lands below 4.</em>
+All three happened.</p>
+<figure class="results-figure"><a href="assets/genome-jepa/selective-collapse.svg"><img alt="Left: mean pairwise 8-mer Jaccard stays near zero for seven rounds at 1-in-250 selectivity but crosses the 0.10 safeguard threshold at round 3 for both arms at 1-in-1250. Right: exact duplicates among the 150,000 generated sequences stay at zero at 1-in-250 and rise past 60 percent by round 4 at 1-in-1250." height="620" loading="lazy" src="assets/genome-jepa/selective-collapse.svg" width="1560"/></a><figcaption><strong>Pushing harder destroys the generator.</strong> Five times more selective, at an unchanged gradient budget. <a href="assets/genome-jepa/selective-collapse.pdf">PDF</a> · <a href="assets/genome-jepa/selective-collapse.svg">SVG</a></figcaption></figure>
+<p>Sequence diversity crosses the safeguard threshold at round&nbsp;3
+in both arms
+(0.149 and 0.149 against a 0.10 limit),
+where the 1-in-250 loop sits at 0.006 and 0.004. By that round
+47.5% and 54.1% of the 150,000 generated sequences are
+<em>exact duplicates</em>, rising to <strong>98.3%</strong> by round&nbsp;6 — at which point
+the scorer's reward distribution has mean 10.081, median 10.124 and
+90th percentile 10.127. The model has memorised a single sequence the scorer likes.
+The less selective loop emits no duplicate at all,
+at any round.</p>
+<p>The last usable round falls to <strong>2</strong>, below the threshold named in advance, so
+by the pre-registration the frozen DRAKES judges were <strong>never run</strong> on these sequences.
+Scoring a set that is 98% identical copies would produce an activity number that means
+nothing as a design result.</p>
+<p>The collapse appears in both arms, which is the informative
+part: it is a property of best-of-N distillation, not of the JEPA checkpoint. One hundred and twenty
+sequences cannot constrain that much fine-tuning, whatever model is being fine-tuned.
+<strong>Both ways out of the trade-off are now closed</strong> — longer runs let the baseline catch
+up, harder selection destroys the generator — so the published DRAKES activity is out of reach for
+this design method at any setting of this knob, rather than merely expensive.</p>
+<p class="note">Scope: only one seed is a complete pair here. The matching baseline run for the
+second seed never started before the compute allocation ended, so that seed's JEPA run is excluded
+from any paired comparison. For a result that turned on a JEPA-minus-baseline difference this would
+matter; for a falsification by collapse it matters less, since the collapse appears in every run
+that finished, including the unpaired one
+(it crosses the threshold at round&nbsp;4 with 0.138).</p>

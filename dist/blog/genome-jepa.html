@@ -92,7 +92,7 @@ likelihood jumps by about 100 nats and its sequences collapse to 97% near-duplic
 <strong>The reported round is still 4.</strong></div>
 <p>We are reporting this because the check was run <em>after</em> the safeguard blocked the result,
 and because it did not help. Both are part of the record.</p>
-<h3>Why the two targets cannot both be hit</h3>
+<h3>Why the two targets have not both been hit</h3>
 <p>The judge covered rounds 0–10 in its single run, so the whole trajectory is readable
 without touching it again. Activity and the JEPA advantage move in opposite directions.</p>
 <figure class="results-figure"><a href="assets/genome-jepa/strong-trajectory.svg"><img alt="Left: predicted activity rises with distillation round for all three arms, crossing the DRAKES reference around round 8. Right: the JEPA-minus-CPT gap peaks at round 4 and decays to zero by round 9." height="690" loading="lazy" src="assets/genome-jepa/strong-trajectory.svg" width="1720"/></a><figcaption><strong>The conflict.</strong> CPT + JEPA passes the published DRAKES activity only from round&nbsp;8, by which point the advantage over plain CPT has decayed to noise. <a href="assets/genome-jepa/strong-trajectory.pdf">PDF</a> · <a href="assets/genome-jepa/strong-trajectory.svg">SVG</a></figcaption></figure>
@@ -126,10 +126,106 @@ and still inside the safeguard set, which is why the reported round is 4. The fr
 were used exactly once, over rounds 0–10, after both candidate reporting rounds were fixed in
 writing. Neither narrowing the criterion nor repairing the safeguard produced a round at which the
 narrowed criterion is met.</p>
+<h3>The last lever: more selection pressure</h3>
+<p>The trade-off above has two ways out. Running the loop longer was one, and it fails because the
+baseline catches up. The other is to push harder each round — keep fewer, better sequences, so the
+model moves further per step and reaches the target before the baseline converges.</p>
+<p>There was reason to think this might work. The JEPA lead measured at <em>equal activity</em>
+rather than equal round does grow with selectivity: at activity 3.0 it is +0.251 when the loop keeps
+1 in 50, and +0.438 at 1 in 250. The speed-up each 5× buys also grows as activity rises, so the
+simple extrapolation that called this route unaffordable was reading a curve as a line.</p>
+<p>So it was run. The configuration is the strengthened loop with <strong>one</strong> variable
+changed: keep <strong>120</strong> of 150,000 candidates instead of 600 — five times more selective
+— while raising the number of epochs on the kept set five-fold, so each round still performs the
+same 3,000 sample-passes of fine-tuning. It warm-starts from the same domain-adapted checkpoints,
+and round 0 reproduces the earlier run to four decimal places, so the two experiments differ only
+in selectivity.</p>
+<p>The falsifying outcome was written down before launch: <em>keeping 120 sequences instead of 600
+collapses diversity, the 8-mer safeguard fires early, and the last usable round lands below 4.</em>
+All three happened.</p>
+<figure class="results-figure"><a href="assets/genome-jepa/selective-collapse.svg"><img alt="Left: mean pairwise 8-mer Jaccard stays near zero for seven rounds at 1-in-250 selectivity but crosses the 0.10 safeguard threshold at round 3 for both arms at 1-in-1250. Right: exact duplicates among the 150,000 generated sequences stay at zero at 1-in-250 and rise past 60 percent by round 4 at 1-in-1250." height="620" loading="lazy" src="assets/genome-jepa/selective-collapse.svg" width="1560"/></a><figcaption><strong>Pushing harder destroys the generator.</strong> Five times more selective, at an unchanged gradient budget. <a href="assets/genome-jepa/selective-collapse.pdf">PDF</a> · <a href="assets/genome-jepa/selective-collapse.svg">SVG</a></figcaption></figure>
+<p>Sequence diversity crosses the safeguard threshold at round&nbsp;3
+in both arms
+(0.149 and 0.149 against a 0.10 limit),
+where the 1-in-250 loop sits at 0.006 and 0.004. By that round
+47.5% and 54.1% of the 150,000 generated sequences are
+<em>exact duplicates</em>, rising to <strong>98.3%</strong> by round&nbsp;6 — at which point
+the scorer's reward distribution has mean 10.081, median 10.124 and
+90th percentile 10.127. The model has memorised a single sequence the scorer likes.
+The less selective loop emits no duplicate at all,
+at any round.</p>
+<p>The last usable round falls to <strong>2</strong>, below the threshold named in advance, so
+by the pre-registration the frozen DRAKES judges were <strong>never run</strong> on these sequences.
+Scoring a set that is 98% identical copies would produce an activity number that means
+nothing as a design result.</p>
+<p>The collapse appears in both arms, which is the informative
+part: it is a property of best-of-N distillation, not of the JEPA checkpoint. One hundred and twenty
+sequences cannot constrain that much fine-tuning, whatever model is being fine-tuned.
+At the time this looked like both ways out of the trade-off being closed. <strong>That reading was
+wrong, and the error was mine</strong> — see below.</p>
+<p class="note">Scope: only one seed is a complete pair here. The matching baseline run for the
+second seed never started before the compute allocation ended, so that seed's JEPA run is excluded
+from any paired comparison. For a result that turned on a JEPA-minus-baseline difference this would
+matter; for a falsification by collapse it matters less, since the collapse appears in every run
+that finished, including the unpaired one
+(it crosses the threshold at round&nbsp;4 with 0.138).</p>
+<p>One objection stands out here, and it has a name. DRAKES does not do best-of-N
+distillation at all: it optimises the reward with a <em>KL penalty</em> holding the model near where
+it started. A penalty like that is the textbook cure for exactly this failure. An earlier comparison
+in this project had tested one and found nothing — but those runs kept 1 in 50 and never collapsed,
+so there was nothing for the penalty to hold back. The cure had been tested only where the disease
+was absent.</p>
+<p>So it was run properly: the collapsing configuration, three times, differing only in the strength
+of the anchor. It works. At the strongest setting, diversity never moves — 0.009 at
+round&nbsp;4 against the 0.203 of the unanchored control — and the model emits
+only <strong>2 exact duplicates in 49,852</strong> sequences at a
+single round, and none at any other, where the control reaches
+82%.</p>
+<p>It also does not help. The anchor strong enough to stop the memorisation holds the model so close
+to its starting point that the best activity it reaches, at a round that still passes the diversity
+safeguard, is <strong>2.53</strong> — against
+<strong>5.39</strong> for the ordinary, less selective loop that needs no anchor
+at all. By the next round it is falling (1.55), so waiting does not recover it.
+The anchor converts a collapse into a standstill.</p>
+<p class="note">A correction worth recording: the falsifying outcome written down before this run
+said <em>no anchor strength keeps diversity intact while the reward still climbs</em>, and the
+strongest anchor satisfies that as written — the reward does climb, just slowly. That bar was set
+too low. The bar that matters is reaching higher activity at a usable round than the method already
+reaches without any anchor, and by that bar every setting fails. Read literally, the criterion as
+written would have licensed calling this a rescue.</p>
+<h3>A mistake in that experiment, and what it leaves open</h3>
+<p>The run above changed <em>two</em> things at once, and I did not notice until I went back to the
+trajectories. To make the loop five times more selective I shrank the kept set from 600 sequences to
+120, holding the pool at 150,000. Selectivity and kept-set size moved together — and they pull in
+opposite directions.</p>
+<p>Pulled apart, the picture reverses. <strong>Selectivity does what it was supposed to do.</strong>
+At an identical gradient budget, the selective loop reaches 4.83 activity by round&nbsp;3
+and <strong>5.59 by round&nbsp;5</strong>, passing the published DRAKES figure of
+5.56; the ordinary loop is at 3.41 and 4.35 over the same
+rounds and needs roughly ten to approach it. The acceleration is real and large.</p>
+<p><strong>And the collapse is not caused by selectivity at all.</strong> It is caused by the kept
+set being too small to constrain the fine-tuning: 600 sequences over 5 epochs produce
+<em>no duplicate at all through round&nbsp;9</em>, while 120 over 25 epochs —
+the same number of gradient steps — reach 47.5% duplicates by round&nbsp;3. The
+less selective loop does narrow eventually, but only past round&nbsp;10, long after the rounds that
+matter here.</p>
+<p>So the configuration that matters was never run: <strong>high selectivity with a kept set already
+known to be safe</strong>. That needs a bigger generation pool rather than a smaller kept set —
+750,000 generated, 600 kept — and it is the one setting where the loop might reach DRAKES-level
+activity <em>before</em> the baseline has caught up, which is the only way both targets can hold at
+once.</p>
+<p>Profiling the sampler to cost this out turned up a real inefficiency — it synchronised GPU to
+CPU once per generated sequence per token instead of once per step — and fixing it made generation
+<strong>1.7× faster with bit-identical output</strong>, so no earlier number moves. That brings the
+run to 79 minutes per round and about 8 GPU-hours, and
+<strong>it is now running</strong>.</p>
+<p>So the honest status of the second target is <strong>unresolved, and under test</strong> — not
+closed. The earlier claim that it was out of reach at any setting of this knob was my own
+over-reading of a confounded experiment, and it is withdrawn.</p>
 <h2>Limitations</h2>
 <p>The comparison matches tokens, not compute: JEPA uses <strong>2.47×</strong> the continued-pretraining compute. The results cover one 100M-parameter model, one enhancer-design task family, and three seeds. Activity and accessibility are predictions, not measurements in cells; functional validation remains necessary.</p>
 <p>Both experiments share one in-loop design method, best-of-N distillation, and one reward signal per round. The trajectory above shows why that matters: distillation against a fixed scorer converges to that scorer’s optimum from any starting point, so a better starting model shows up as fewer rounds to a given activity rather than a higher ceiling. A method with a different optimizer — DRAKES’ KL-regularised diffusion RL, for instance — could make the starting model matter more, or less. Nothing here measures that.</p><p>The pooled comparison mixes configurations that differ in scorer and selection pressure, so it measures whether the JEPA advantage is consistent across them, not its size in any one setting. The original-checkpoint arm controls for continued pre-training, not for compute: JEPA uses 2.47× the continued-pretraining compute at matched tokens.</p><p>The evidence supports one claim at full strength: adding JEPA is better than ordinary continued pre-training, and the advantage is in early-round efficiency. It does not support beating the published DRAKES numbers, and it does not support continued pre-training being worth doing on its own.</p>
 <h2>Code and evidence</h2>
-<p>Project: <a href="https://github.com/WeiminWu2000/Genome_JEPA"><strong>WeiminWu2000/Genome_JEPA</strong></a> · <a href="assets/genome-jepa/plot_figures.py">Plotting script, first experiment</a> · <a href="assets/genome-jepa/plot_strong.py">Plotting script, strengthened loop</a> · <a href="assets/genome-jepa/numbers-strong.json">All numbers on this page, as JSON</a>.</p><p>Every value in the strengthened-loop section is generated from that JSON by <code>tools/blog_numbers.py</code> in the repository, which reads the result tables and the pre-registered safeguard output directly. No number in that section was typed by hand. The safeguard recalibration is <code>tools/oracle_calibration.py</code> and <code>tools/oracle_recalibrate.py</code>; the corrected guard is <code>src/guards5.py</code>.</p>
+<p>Project: <a href="https://github.com/WeiminWu2000/Genome_JEPA"><strong>WeiminWu2000/Genome_JEPA</strong></a> · <a href="assets/genome-jepa/plot_figures.py">Plotting script, first experiment</a> · <a href="assets/genome-jepa/plot_strong.py">Plotting script, strengthened loop</a> · <a href="assets/genome-jepa/plot_selective.py">Plotting script, selection-pressure pilot</a> · <a href="assets/genome-jepa/numbers-strong.json">Numbers, strengthened loop</a> · <a href="assets/genome-jepa/numbers-selective.json">Numbers, selection-pressure pilot</a>.</p><p>Every value in the strengthened-loop section is generated from that JSON by <code>tools/blog_numbers.py</code> in the repository, which reads the result tables and the pre-registered safeguard output directly. No number in that section was typed by hand. The safeguard recalibration is <code>tools/oracle_calibration.py</code> and <code>tools/oracle_recalibrate.py</code>; the corrected guard is <code>src/guards5.py</code>. The selection-pressure pilot is <code>scripts/design_loop_selective.sh</code>, and the equal-activity comparison is <code>tools/matched_activity.py</code>.</p>
 <p class="note">Based on the previously supplied REPORT_MAIN.md. Result figures retain its reported values; small differences between displayed scores and reported paired gains reflect rounding. Method and design illustrations were generated with GPT Image.</p><p><a href="index.html">All research stories</a></p>
 </div></main><footer>© 2026 Weimin Wu · <a href="../index.html">Back to homepage</a></footer></body></html>

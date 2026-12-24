@@ -1,0 +1,29 @@
+<h3>A mistake in that experiment, and what it leaves open</h3>
+<p>The run above changed <em>two</em> things at once, and I did not notice until I went back to the
+trajectories. To make the loop five times more selective I shrank the kept set from 600 sequences to
+120, holding the pool at 150,000. Selectivity and kept-set size moved together — and they pull in
+opposite directions.</p>
+<p>Pulled apart, the picture reverses. <strong>Selectivity does what it was supposed to do.</strong>
+At an identical gradient budget, the selective loop reaches 4.83 activity by round&nbsp;3
+and <strong>5.59 by round&nbsp;5</strong>, passing the published DRAKES figure of
+5.56; the ordinary loop is at 3.41 and 4.35 over the same
+rounds and needs roughly ten to approach it. The acceleration is real and large.</p>
+<p><strong>And the collapse is not caused by selectivity at all.</strong> It is caused by the kept
+set being too small to constrain the fine-tuning: 600 sequences over 5 epochs produce
+<em>no duplicate at all through round&nbsp;9</em>, while 120 over 25 epochs —
+the same number of gradient steps — reach 47.5% duplicates by round&nbsp;3. The
+less selective loop does narrow eventually, but only past round&nbsp;10, long after the rounds that
+matter here.</p>
+<p>So the configuration that matters was never run: <strong>high selectivity with a kept set already
+known to be safe</strong>. That needs a bigger generation pool rather than a smaller kept set —
+750,000 generated, 600 kept — and it is the one setting where the loop might reach DRAKES-level
+activity <em>before</em> the baseline has caught up, which is the only way both targets can hold at
+once.</p>
+<p>Profiling the sampler to cost this out turned up a real inefficiency — it synchronised GPU to
+CPU once per generated sequence per token instead of once per step — and fixing it made generation
+<strong>1.7× faster with bit-identical output</strong>, so no earlier number moves. That brings the
+run to 79 minutes per round and about 8 GPU-hours, and
+<strong>it is now running</strong>.</p>
+<p>So the honest status of the second target is <strong>unresolved, and under test</strong> — not
+closed. The earlier claim that it was out of reach at any setting of this knob was my own
+over-reading of a confounded experiment, and it is withdrawn.</p>
