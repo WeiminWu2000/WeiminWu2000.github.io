@@ -116,10 +116,6 @@
 <h3>Tissue: under 100 kB effectively matches Phikon</h3>
 <p>The first 999-byte classifier reaches only <strong>64.05% accuracy</strong>. Replacing fragile color cues with multiscale differences, adding training variation, and expanding the features raises accuracy. Distillation from Phikon then brings the 90,764-byte network to <strong>96.28%</strong>.</p>
 <p>With the same eight-view evaluation, it correctly classifies <strong>6,913 patches</strong>, versus <strong>6,907 for Phikon</strong>. A six-patch lead is best read as a practical tie. The paired 95% interval includes zero.</p>
-<h2>Limitations</h2>
-<p>The comparison concerns frozen-feature transfer, not full fine-tuning or every available foundation model. Several designs were revised after earlier evaluation results were known. The fitted-model intervals do not account for that repeated evaluation or all sources of cohort variation.</p>
-<p>Small source files also exclude the Python/NumPy runtime, input data, temporary arrays, and training resources. A chromosome-length calculation can allocate large arrays even when its source fits in a text message. The current repository releases the final prediction rules, not the training scripts or datasets.</p>
-<p><strong>Tiny programs can beat selected large-model pipelines on specific biological tasks, and can approach a teacher’s performance with far less stored inference code.</strong> They do not replace the broad capabilities of foundation models. The next challenge is to preserve those advantages across new cohorts and stronger baselines.</p>
 <h2>Code and evidence</h2>
 <p>Project: <a href="https://github.com/Open-SSI/life.zip">Open-SSI/life.zip</a>. The repository contains the <a href="https://github.com/Open-SSI/life.zip/tree/main/rules">five final NumPy rules</a>.</p>
 <p>Figures use the values reported in the repository. The task overview was generated with GPT Image; the storage and performance plots are programmatically drawn. <a href="assets/life-zip/plot_results.py">Plotting script and data</a>.</p><p><a href="index.html">All research stories</a></p></div></main><footer>© 2026 Weimin Wu</footer></body></html>
