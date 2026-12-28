@@ -22,7 +22,7 @@ plt.close(fig)
 fig,axes=plt.subplots(2,3,figsize=(12,7.4));fig.subplots_adjust(left=.07,right=.97,top=.85,bottom=.18,hspace=.80,wspace=.40)
 metrics=['Circular error ↓','AUROC ↑','Residue F1 ↑','AUROC ↑','Accuracy ↑']
 rule=[.00248,.97805,.85088,.98111,.96281];ref=[.01788,.96484,.79206,.96080,.96198]
-refs=['NT v2 100M','RNA-FM','ProtGPT2','DINOv2','Phikon']
+refs=['NT v2 100M\n95.52M params','RNA-FM\n99.44M params','ProtGPT2\n774.03M params','DINOv2 ViT-B/14\n86.58M params','Phikon ViT-B/16\n86.19M params']
 for i,ax in enumerate(axes.flat):
  if i==5:
   ax.axis('off');ax.text(0,1,'Read the comparison carefully',fontweight='bold',fontsize=12,va='top');ax.text(0,.81,'Protein: 4 of 5 tested frozen\nmodels outscore the compact rule.\n\nRNA and tissue: paired 95%\nintervals for the differences\ninclude zero.',va='top',fontsize=11,linespacing=1.5);continue
@@ -31,5 +31,5 @@ for i,ax in enumerate(axes.flat):
  ax.set(xticks=[0,1],xticklabels=['Compact',refs[i]],xlim=(-.6,1.6),ylabel=metrics[i]);ax.set_title(names[i],loc='left',fontweight='bold',pad=16);ax.grid(axis='y',alpha=.15);ax.set_axisbelow(True)
  low,high=min(vals),max(vals);pad=max((high-low)*.7,.003);ax.set_ylim(max(0,low-pad),high+pad*1.6)
 fig.suptitle('Task performance against selected frozen-model references',fontsize=16,fontweight='bold',y=.98)
-fig.text(.04,.05,'Each panel has its own metric and scale. Point estimates from the repository; no cross-task average is implied.\nComparisons use the same evaluation examples within each task. Frozen backbones use task-trained heads.\nTissue: both predictors average eight views. Protein: ProtGPT2 was selected for the summary after five models were evaluated.',fontsize=10,color='#555')
+fig.text(.04,.05,'Each panel has its own metric and scale. Point estimates from the repository; no cross-task average is implied.\nComparisons use the same evaluation examples within each task. Parameter counts include frozen backbones + task-trained heads (M = million).\nTissue: both predictors average eight views. Protein: ProtGPT2 was selected for the summary after five models were evaluated.',fontsize=10,color='#555')
 for ext in ['png','svg','pdf']:fig.savefig(OUT/f'performance.{ext}',dpi=180,bbox_inches='tight',facecolor='white')

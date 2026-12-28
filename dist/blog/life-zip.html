@@ -62,6 +62,7 @@
 <th style="text-align: right;">Source bytes</th>
 <th style="text-align: right;">Compact rule</th>
 <th>Selected frozen-model reference</th>
+<th>Parameters</th>
 </tr>
 </thead>
 <tbody>
@@ -71,6 +72,7 @@
 <td style="text-align: right;">154</td>
 <td style="text-align: right;"><strong>0.00248</strong></td>
 <td>0.01788 · Nucleotide Transformer v2 100M</td>
+<td>95.52M</td>
 </tr>
 <tr>
 <td>RNA</td>
@@ -78,6 +80,7 @@
 <td style="text-align: right;">1,236</td>
 <td style="text-align: right;"><strong>0.97805</strong></td>
 <td>0.96484 · RNA-FM</td>
+<td>99.44M</td>
 </tr>
 <tr>
 <td>Protein</td>
@@ -85,6 +88,7 @@
 <td style="text-align: right;">96,797</td>
 <td style="text-align: right;"><strong>0.85088</strong></td>
 <td>0.79206 · ProtGPT2</td>
+<td>774.03M</td>
 </tr>
 <tr>
 <td>Cell</td>
@@ -92,6 +96,7 @@
 <td style="text-align: right;">7,815</td>
 <td style="text-align: right;"><strong>0.98111</strong></td>
 <td>0.96080 · DINOv2</td>
+<td>86.58M</td>
 </tr>
 <tr>
 <td>Tissue</td>
@@ -99,9 +104,11 @@
 <td style="text-align: right;">90,764</td>
 <td style="text-align: right;"><strong>0.96281</strong></td>
 <td>0.96198 · Phikon</td>
+<td>86.19M</td>
 </tr>
 </tbody>
 </table></div>
+<p>Parameter counts are reported by the <a href="https://github.com/Open-SSI/life.zip">life.zip repository</a> for the frozen backbone plus trained prediction head, excluding unused output heads; M means million parameters. These counts can differ from the model’s nominal size.</p>
 <p><strong>All five compact programs have better point estimates than the selected frozen-model references above.</strong> That does not mean five decisive wins: RNA and tissue differences remain uncertain, and the protein rule loses to four other tested models. The task-by-task results show where the challenge succeeds and where it falls short.</p>
 <figure class="results-figure"><a href="assets/life-zip/performance.svg"><img alt="Five separate panels show the compact-rule and selected frozen-model scores; protein baseline selection and uncertain RNA and tissue differences are explicitly noted." loading="lazy" src="assets/life-zip/performance.svg"/></a><figcaption>Each panel uses its own metric and scale. The protein summary shows ProtGPT2; four other tested frozen protein models scored higher than the compact rule. <a href="assets/life-zip/performance.pdf">PDF</a> · <a href="assets/life-zip/performance.svg">SVG</a></figcaption></figure>
 <h3>DNA and RNA: can simple rules beat learned representations?</h3>
@@ -109,7 +116,7 @@
 <p>The <strong>1,236-byte RNA rule</strong> scores complementary alignment against the reversed sequence and combines those measurements with reading-frame triplet statistics. It reaches <strong>0.97805 AUROC</strong>, compared with <strong>0.96484</strong> for RNA-FM. Its paired interval over RNA-FM includes zero, and the triplet features may partly distinguish coding-transcript controls from noncoding precursors.</p>
 <h3>Protein: a win over ProtGPT2, a loss to stronger references</h3>
 <p>The final protein program reaches <strong>0.85088 residue F1</strong>, improving over an earlier 206-byte rule at 0.80330. It combines quantized convolutional and attention layers with teacher-assisted training.</p>
-<p>It beats ProtGPT2, but <strong>not the other four tested frozen protein models</strong>: ESM-1 scores 0.88224, ESM-2 150M 0.87178, ESM-2 650M 0.87159, and ProtBERT 0.85887. The result demonstrates compact deployment, not superiority over the strongest protein baseline.</p>
+<p>It beats ProtGPT2, but <strong>not the other four tested frozen protein models</strong>: ESM-1 (669.49M parameters) scores 0.88224, ESM-2 150M (147.89M) 0.87178, ESM-2 650M (649.73M) 0.87159, and ProtBERT (419.14M) 0.85887. The result demonstrates compact deployment, not superiority over the strongest protein baseline.</p>
 <h3>Cell: 7,815 bytes outperform the DINOv2 pipeline</h3>
 <p>Three consecutive nucleus crops provide brightness, shape, texture, and temporal-change information. The compact program stores quantized trees and a bounded linear score. It reaches <strong>0.98111 AUROC</strong>, versus DINOv2’s 0.96080.</p>
 <p>Its uncompressed feature-based reference already reaches <strong>0.98093</strong>. The practical result is that much of that predictor’s performance survives compression. The input includes tracking information, and division may already be underway; this is not a long-range forecast of cell fate.</p>
