@@ -104,6 +104,21 @@
     "code": "https://github.com/REAL-Lab-NU/POLO"
   },
   {
+    "id": 18,
+    "title": "Recursive Autonomous Science through Self-Improving Agent Harnessing",
+    "authors": "Yibo Wen*, Maojiang Su*, Jiale Chen, Ali ElSheikh, Weimin Wu, Chenwei Wu, Mohit Bansal, Han Liu",
+    "url": "https://arxiv.org/abs/2612.33746",
+    "year": "2026",
+    "venue": "Preprint",
+    "category": "biology",
+    "featured": true,
+    "image": "assets/papers/ras-method.png",
+    "imageAlt": "RAS framework for recursively improving planning and modeling harnesses through scientific experiments.",
+    "caption": "The RAS pipeline on one campaign: propose, screen, confirm, and select harness improvements (Figure 2).",
+    "imageSource": "https://arxiv.org/pdf/2612.33746",
+    "code": "https://github.com/Open-SSI/RAS"
+  },
+  {
     "id": 17,
     "title": "SciMARS: Multi-Agent Recursive Self-Improvement for Closed-Loop Scientific Discovery",
     "authors": "Weimin Wu, Han Liu",
